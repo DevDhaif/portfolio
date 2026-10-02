@@ -4,42 +4,42 @@
 
 @layer base {
     :root {
-        --paper: 240 6% 4%;
-        --paper-raised: 240 5% 8%;
-        --paper-sunken: 240 8% 2%;
-        --paper-panel: 240 5% 6%;
+        --paper: 60 14% 98%;
+        --paper-raised: 0 0% 100%;
+        --paper-sunken: 220 11% 95%;
+        --paper-panel: 210 11% 97%;
 
-        --ink: 0 0% 95%;
-        --ink-muted: 240 4% 65%;
-        --ink-faint: 240 5% 34%;
-        --ink-inverse: 240 6% 4%;
+        --ink: 224 38% 18%;
+        --ink-muted: 220 15% 38%;
+        --ink-faint: 221 10% 57%;
+        --ink-inverse: 60 14% 98%;
 
-        --rule: 240 6% 13%;
-        --rule-strong: 240 5% 20%;
+        --rule: 223 14% 90%;
+        --rule-strong: 220 15% 80%;
 
-        --signal: 144 100% 50%;    /* electric green ,  only signal */
-        --accent: 0 0% 100%;       /* pure white */
-        --accent-ink: 240 6% 4%;
+        --signal: 226 64% 46%;
+        --accent: 45 100% 78%;
+        --sky: 213 79% 92%;
+        --accent-ink: 224 38% 18%;
 
-        /* shadcn-compat */
         --background: var(--paper);
         --foreground: var(--ink);
         --card: var(--paper-raised);
         --card-foreground: var(--ink);
         --popover: var(--paper-raised);
         --popover-foreground: var(--ink);
-        --primary: var(--signal);
+        --primary: var(--ink);
         --primary-foreground: var(--ink-inverse);
-        --secondary: var(--paper-raised);
+        --secondary: var(--paper-sunken);
         --secondary-foreground: var(--ink);
-        --muted: var(--paper-raised);
+        --muted: var(--paper-sunken);
         --muted-foreground: var(--ink-muted);
-        --destructive: 0 100% 66%;
-        --destructive-foreground: var(--ink);
+        --destructive: 9 71% 42%;
+        --destructive-foreground: var(--ink-inverse);
         --border: var(--rule);
-        --input: var(--rule);
+        --input: var(--rule-strong);
         --ring: var(--signal);
-        --radius: 0.375rem;
+        --radius: 0.5rem;
     }
 
     * {
@@ -53,173 +53,273 @@
         text-rendering: optimizeLegibility;
     }
 
+    @media (prefers-reduced-motion: reduce) {
+        html {
+            scroll-behavior: auto;
+        }
+    }
+
     body {
         background-color: hsl(var(--paper));
         color: hsl(var(--ink));
-        font-feature-settings: "ss01", "ss02", "cv11";
     }
 
-    ::-webkit-scrollbar {
-        width: 8px;
-        height: 8px;
-    }
-
-    ::-webkit-scrollbar-track {
-        background: hsl(var(--paper));
-    }
-
-    ::-webkit-scrollbar-thumb {
-        background: hsl(var(--rule-strong));
-        border-radius: 9999px;
-    }
-
-    ::-webkit-scrollbar-thumb:hover {
-        background: hsl(var(--signal));
+    :focus-visible {
+        outline: 2px solid hsl(var(--signal));
+        outline-offset: 3px;
+        border-radius: 4px;
     }
 
     ::selection {
-        background: hsl(var(--signal));
-        color: hsl(var(--ink-inverse));
+        background: hsl(var(--accent));
+        color: hsl(var(--ink));
+    }
+
+    [id] {
+        scroll-margin-top: 5rem;
     }
 }
 
 @layer components {
     .container-dev {
-        @apply mx-auto w-full max-w-[1320px] px-5 md:px-8 lg:px-12;
+        @apply mx-auto w-full max-w-[1120px] px-5 md:px-8;
     }
 
-    /* Mono labels ,  discipline: ink-muted for static, signal only on hover */
-    .label-mono {
-        @apply font-mono text-[11px] uppercase tracking-[0.18em] text-ink-muted;
+    .page-narrow {
+        @apply mx-auto w-full max-w-[720px] px-5 md:px-8;
     }
 
-    .label-dev {
-        @apply inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em];
+    .hand {
+        font-family: var(--font-display), var(--font-ar-hand), system-ui, sans-serif;
+        font-variation-settings: "INFM" 60;
     }
 
-    /* Display type */
     .display {
-        font-family: var(--font-display), var(--font-geist-sans), system-ui, sans-serif;
-        letter-spacing: -0.04em;
-        font-weight: 700;
+        font-family: var(--font-display), var(--font-ar-hand), system-ui, sans-serif;
+        font-variation-settings: "INFM" 40;
+        font-weight: 500;
+        letter-spacing: -0.01em;
     }
 
-    .stencil {
-        font-family: var(--font-display), var(--font-geist-sans), system-ui, sans-serif;
-        font-weight: 800;
-        letter-spacing: -0.06em;
-        text-wrap: balance;
+    [lang="ar"] .hand,
+    [lang="ar"] .display,
+    [lang="ar"] .content-reader :is(h1, h2, h3, h4, h5, h6) {
+        font-family: var(--font-ar-hand), var(--font-display), system-ui, sans-serif;
+        font-variation-settings: normal;
+        letter-spacing: 0;
     }
 
-    /* Oversized section number ,  typographic anchor */
-    .section-numeral {
-        font-family: var(--font-display), var(--font-geist-sans), system-ui, sans-serif;
-        font-weight: 800;
-        letter-spacing: -0.08em;
-        font-size: clamp(7rem, 18vw, 16rem);
-        line-height: 0.78;
-        color: transparent;
-        -webkit-text-stroke: 1px hsl(var(--rule-strong));
+    [lang="ar"] .display {
+        font-weight: 600;
     }
 
-    /* Code window primitives */
-    .code-window {
-        @apply rounded-lg border border-rule bg-paper-sunken overflow-hidden;
-        background-image:
-            linear-gradient(180deg, rgba(255,255,255,0.02) 0%, transparent 100%);
+    .meta {
+        @apply text-sm text-ink-muted;
     }
 
-    .code-window-header {
-        @apply flex items-center gap-2 border-b border-rule bg-paper-raised px-3.5 py-2.5;
+    /* Ink link: ballpoint underline that thickens on hover. */
+    .ink-link {
+        color: hsl(var(--signal));
+        text-decoration: underline;
+        text-decoration-thickness: 1.5px;
+        text-underline-offset: 4px;
+        text-decoration-color: hsl(var(--signal) / 0.4);
+        transition: text-decoration-color 150ms, text-decoration-thickness 150ms;
     }
 
-    .dot-light {
-        @apply h-2.5 w-2.5 rounded-full;
+    .ink-link:hover {
+        text-decoration-color: hsl(var(--signal));
+        text-decoration-thickness: 2.5px;
     }
 
-    /* Chips ,  neutral by default, signal only as state */
-    .chip {
-        @apply inline-flex items-center gap-1 rounded-md border border-rule bg-paper-raised px-2 py-1
-               font-mono text-[10px] uppercase tracking-wider text-ink-muted;
+    /* Highlighter stroke behind text, slightly uneven at the ends. */
+    /* Solid highlighter stroke on the lower half of the text. */
+    .marker {
+        box-shadow: inset 0 -0.42em 0 hsl(var(--accent));
+        border-radius: 0.3em 0.1em 0.35em 0.15em;
+        padding-inline: 0.12em;
+        box-decoration-break: clone;
+        -webkit-box-decoration-break: clone;
+        transition: box-shadow 600ms ease-out;
     }
 
-    .chip-on {
-        @apply inline-flex items-center gap-1 rounded-md border border-signal/40 bg-signal/10 px-2 py-1
-               font-mono text-[10px] uppercase tracking-wider text-signal;
+    .marker-sky {
+        background-color: hsl(var(--sky));
+        border-radius: 46% 54% 42% 58% / 58% 44% 56% 42%;
+        padding: 0.05em 0.35em;
+        margin-inline-end: -0.25em;
+        box-decoration-break: clone;
+        -webkit-box-decoration-break: clone;
     }
 
-    /* Buttons */
-    .btn-signal {
-        @apply inline-flex items-center justify-center gap-2 rounded-md bg-signal px-5 py-3
-               font-mono text-xs uppercase tracking-[0.18em] text-ink-inverse font-semibold
-               transition-all duration-200
-               hover:shadow-signal active:scale-[0.98]
-               disabled:opacity-50 disabled:cursor-not-allowed;
+    /* Scroll reveal: only hides things once the observer is running. */
+    .reveal-ready [data-sketch]:not([data-visible]) .marker {
+        box-shadow: inset 0 0 0 hsl(var(--accent));
     }
 
-    .btn-ghost {
-        @apply inline-flex items-center justify-center gap-2 rounded-md border border-rule bg-transparent px-5 py-3
-               font-mono text-xs uppercase tracking-[0.18em] text-ink font-medium
-               transition-all duration-200
-               hover:border-signal hover:text-signal active:scale-[0.98];
+    .reveal-ready [data-sketch] .draw-on-view {
+        transition: clip-path 900ms ease-out 150ms;
+        clip-path: inset(-50% -50% -50% -50%);
     }
 
-    .hairline {
-        @apply h-px w-full bg-rule;
+    .reveal-ready [data-sketch]:not([data-visible]) .draw-on-view {
+        clip-path: inset(-50% 100% -50% -50%);
     }
 
-    /* Corner-bracketed surface ,  bracketed dev frame */
-    .frame-brackets {
-        position: relative;
+    [dir="rtl"].reveal-ready [data-sketch]:not([data-visible]) .draw-on-view,
+    .reveal-ready [dir="rtl"] [data-sketch]:not([data-visible]) .draw-on-view {
+        clip-path: inset(-50% -50% -50% 100%);
     }
-    .frame-brackets::before,
-    .frame-brackets::after {
-        content: "";
+
+    .float-a {
+        animation: float-a 7s ease-in-out infinite;
+    }
+
+    .float-b {
+        animation: float-b 9s ease-in-out infinite;
+    }
+
+    .spin-slow {
+        animation: spin-slow 24s linear infinite;
+        transform-box: fill-box;
+        transform-origin: center;
+    }
+
+    .pencil-write {
+        animation: pencil-write 2.6s ease-in-out infinite;
+        transform-box: fill-box;
+        transform-origin: 0% 100%;
+    }
+
+    .breathe {
+        animation: breathe 8s ease-in-out infinite;
+        transform-box: fill-box;
+        transform-origin: center;
+    }
+
+    .group:hover .wiggle,
+    .wiggle-self:hover {
+        animation: wiggle 500ms ease-in-out;
+    }
+
+    .group:hover .fly {
+        transform: translate(1.5rem, -1rem) rotate(-8deg);
+    }
+
+    [dir="rtl"] .group:hover .fly {
+        transform: translate(-1.5rem, -1rem) rotate(8deg) scaleX(-1);
+    }
+
+    .fly {
+        transition: transform 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes float-a {
+        0%, 100% { transform: translateY(0) rotate(0deg); }
+        50% { transform: translateY(-10px) rotate(6deg); }
+    }
+
+    @keyframes float-b {
+        0%, 100% { transform: translate(0, 0) rotate(0deg); }
+        50% { transform: translate(6px, 8px) rotate(-8deg); }
+    }
+
+    @keyframes spin-slow {
+        to { transform: rotate(360deg); }
+    }
+
+    @keyframes pencil-write {
+        0%, 100% { transform: translate(0, 0) rotate(0deg); }
+        25% { transform: translate(-3px, 2px) rotate(-2deg); }
+        50% { transform: translate(2px, 1px) rotate(1deg); }
+        75% { transform: translate(-1px, 3px) rotate(-1deg); }
+    }
+
+    @keyframes breathe {
+        0%, 100% { transform: scale(1) rotate(0deg); }
+        50% { transform: scale(1.04) rotate(-2deg); }
+    }
+
+    @keyframes wiggle {
+        0%, 100% { transform: rotate(0deg); }
+        25% { transform: rotate(-8deg); }
+        75% { transform: rotate(8deg); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .float-a,
+        .float-b,
+        .spin-slow,
+        .pencil-write,
+        .breathe,
+        .group:hover .wiggle,
+        .wiggle-self:hover {
+            animation: none;
+        }
+
+        .fly,
+        .marker,
+        .reveal-ready [data-sketch] .draw-on-view {
+            transition: none;
+        }
+    }
+
+    /* Wobbly border for small things (buttons, chips) where an SVG frame is overkill. */
+    .wobble {
+        border: 1.5px solid hsl(var(--ink));
+        border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+    }
+
+    .wobble-alt {
+        border: 1.5px solid hsl(var(--ink));
+        border-radius: 15px 225px 15px 255px / 255px 15px 225px 15px;
+    }
+
+    .btn-ink {
+        @apply wobble inline-flex items-center justify-center gap-2 bg-ink px-5 py-2.5 text-base font-bold text-ink-inverse transition-transform duration-150 hover:-rotate-1 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+    }
+
+    .btn-paper {
+        @apply wobble-alt inline-flex items-center justify-center gap-2 bg-paper-raised px-5 py-2.5 text-base font-bold text-ink transition-transform duration-150 hover:rotate-1 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+    }
+
+    .tag {
+        @apply inline-flex items-center rounded-full border border-rule-strong px-2.5 py-0.5 text-sm text-ink-muted;
+    }
+
+    /* Hand-drawn frame holder (see components/sketch). */
+    .sketch-frame {
         position: absolute;
-        width: 14px;
-        height: 14px;
-        border-color: hsl(var(--ink-faint));
-        transition: border-color 200ms;
+        inset: -4px;
+        width: calc(100% + 8px);
+        height: calc(100% + 8px);
         pointer-events: none;
-    }
-    .frame-brackets::before {
-        top: -1px;
-        left: -1px;
-        border-top: 1px solid;
-        border-left: 1px solid;
-    }
-    .frame-brackets::after {
-        bottom: -1px;
-        right: -1px;
-        border-bottom: 1px solid;
-        border-right: 1px solid;
-    }
-    .group:hover .frame-brackets::before,
-    .group:hover .frame-brackets::after {
-        border-color: hsl(var(--signal));
+        overflow: visible;
     }
 
-    /* Dot grid background ,  quiet decorative motif */
-    .bg-dot-grid {
-        background-image: radial-gradient(hsl(var(--rule-strong)) 1px, transparent 1px);
-        background-size: 22px 22px;
-        background-position: 0 0;
+    /* Pen strokes reveal in writing direction. */
+    .draw-in {
+        clip-path: inset(-50% 100% -50% -50%);
+        animation: draw-in 800ms ease-out forwards;
+        animation-delay: var(--draw-delay, 200ms);
     }
 
-    /* Scanline overlay ,  terminal vibe */
-    .bg-scanline {
-        background-image: repeating-linear-gradient(
-            to bottom,
-            rgba(255,255,255,0.018) 0px,
-            rgba(255,255,255,0.018) 1px,
-            transparent 1px,
-            transparent 4px
-        );
+    [dir="rtl"] .draw-in {
+        clip-path: inset(-50% -50% -50% 100%);
     }
 
-    /* Magnetic / pressable interactive hint */
-    .press {
-        @apply transition-transform duration-150 active:scale-[0.97];
+    @media (prefers-reduced-motion: reduce) {
+        .draw-in,
+        [dir="rtl"] .draw-in {
+            animation: none;
+            clip-path: none;
+        }
+    }
+
+    @keyframes draw-in {
+        to {
+            clip-path: inset(-50% -50% -50% -50%);
+        }
     }
 }
 
@@ -230,32 +330,5 @@
 
     .text-pretty {
         text-wrap: pretty;
-    }
-
-    .bg-grid-dev-fade {
-        background-image:
-            linear-gradient(rgba(0,255,102,0.04) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(0,255,102,0.04) 1px, transparent 1px);
-        background-size: 44px 44px;
-        mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, black 0%, transparent 75%);
-        -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, black 0%, transparent 75%);
-    }
-
-    /* Custom focus ring ,  keyboard only */
-    .focus-ring {
-        @apply outline-none focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-2 focus-visible:ring-offset-paper;
-    }
-
-    /* Animated underline ,  for inline links */
-    .link-underline {
-        background-image: linear-gradient(currentColor, currentColor);
-        background-position: 0 100%;
-        background-size: 0 1px;
-        background-repeat: no-repeat;
-        transition: background-size 250ms;
-    }
-
-    .link-underline:hover {
-        background-size: 100% 1px;
     }
 }

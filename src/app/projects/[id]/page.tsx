@@ -1,198 +1,133 @@
-'use client'
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { cache } from 'react';
+import { createPublicClient } from '@/utils/supabase/public';
+import type { Project } from '@/types';
+import { ProjectJsonLd } from '@/components/JsonLd/schemas';
+import { Underlined } from '@/components/sketch/sketch';
+import { ProjectGallery } from './project-gallery';
 
-import { useEffect, useState, use, useMemo } from 'react'
-import { createClient } from '@/utils/supabase/client'
-import { Project } from '@/types'
-import Image from 'next/image'
-import { motion } from 'framer-motion'
-import { Button } from '@/components/ui/button'
-import Link from 'next/link'
-import { ProjectJsonLd } from '@/components/JsonLd/schemas'
-import { ImagePreviewDialog } from '@/components/ImagePreviewDialog'
+export const revalidate = 60;
 
-export default function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
-    const { id } = use(params)
-    const [project, setProject] = useState<Project | null>(null)
-    const [loading, setLoading] = useState(true)
-    const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null)
-    const allImages = useMemo(() => {
-        if (!project) return []
-        return [
-            project.mainImage,
-            ...(project.images?.map(img => img.url) || [])
-        ]
-    }, [project])
+const getProject = cache(async (id: string): Promise<Project | null> => {
+    const supabase = createPublicClient();
+    const { data } = await supabase
+        .from('projects')
+        .select('*, project_images (*)')
+        .eq('id', id)
+        .maybeSingle();
 
-    const handleImageClick = (index: number) => {
-        setSelectedImageIndex(index)
-    }
-    useEffect(() => {
-        async function loadProject() {
-            const supabase = createClient()
+    if (!data) return null;
 
-            const { data } = await supabase
-                .from('projects')
-                .select(`
-                    *,
-                    project_images (*)
-                `)
-                .eq('id', id)
-                .single()
+    const publicUrl = (path: string) =>
+        supabase.storage.from('projects-images').getPublicUrl(path).data.publicUrl;
 
-            if (data) {
-                const mainImageUrl = supabase.storage
-                    .from('projects-images')
-                    .getPublicUrl(data.main_image).data.publicUrl
+    return {
+        id: data.id,
+        name: data.name,
+        description: data.description,
+        longDescription: data.long_description,
+        mainImage: data.main_image ? publicUrl(data.main_image) : '',
+        images: (data.project_images ?? []).map((img: { id: string; url: string; alt: string; project_id: string }) => ({
+            id: img.id,
+            url: publicUrl(img.url),
+            alt: img.alt ?? '',
+            projectId: img.project_id,
+        })),
+        skills: data.skills ?? [],
+        githubUrl: data.github_url,
+        liveUrl: data.live_url,
+        highlights: data.highlights ?? [],
+        createdAt: data.created_at,
+        updatedAt: data.updated_at,
+    };
+});
 
-                const images = data.project_images?.map((img: any) => ({
-                    id: img.id,
-                    url: supabase.storage
-                        .from('projects-images')
-                        .getPublicUrl(img.url).data.publicUrl,
-                    alt: img.alt,
-                    projectId: img.project_id
-                }))
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+    const { id } = await params;
+    const project = await getProject(id);
+    if (!project) return { title: 'Project not found' };
+    return {
+        title: project.name,
+        description: project.description,
+        openGraph: project.mainImage ? { images: [project.mainImage] } : undefined,
+    };
+}
 
-                setProject({
-                    id: data.id,
-                    name: data.name,
-                    description: data.description,
-                    longDescription: data.long_description,
-                    mainImage: mainImageUrl,
-                    images: images,
-                    skills: data.skills,
-                    githubUrl: data.github_url,
-                    liveUrl: data.live_url,
-                    highlights: data.highlights,
-                    createdAt: data.created_at,
-                    updatedAt: data.updated_at
-                })
-            }
-            setLoading(false)
-        }
+export default async function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
+    const { id } = await params;
+    const project = await getProject(id);
+    if (!project) notFound();
 
-        loadProject()
-    }, [id])
-
-    if (loading) {
-        return (
-            <div className="flex items-center justify-center min-h-screen">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900" />
-            </div>
-        )
-    }
-
-    if (!project) {
-        return (
-            <div className="flex items-center justify-center min-h-screen">
-                <div className="text-red-500">Project not found</div>
-            </div>
-        )
-    }
+    const images = [
+        ...(project.mainImage ? [{ url: project.mainImage, alt: project.name }] : []),
+        ...(project.images ?? []).map((img) => ({ url: img.url, alt: img.alt })),
+    ];
+    const year = project.createdAt ? new Date(project.createdAt).getFullYear() : null;
 
     return (
-        <>
+        <article className="container-dev py-12 md:py-16">
             <ProjectJsonLd project={project} />
-            <div className="relative container py-10 mx-auto">
-                <motion.div
-                    className="space-y-8 p-2"
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.1 }}
-                >
-                    <h1 className="text-4xl font-bold text-white">{project.name}</h1>
-                    <p className="text-xl text-gray-500">{project.longDescription}</p>
 
-                    {/* Skills/Tags */}
-                    <div className="flex flex-wrap gap-2 text-gray-300">
-                        {project.skills.map((skill) => (
-                            <span
-                                key={skill}
-                                className="inline-flex items-center rounded-md border px-2 py-0.5 font-semibold"
-                            >
-                                {skill}
-                            </span>
-                        ))}
-                    </div>
+            <Link href="/#work" className="ink-link font-bold">
+                All work
+            </Link>
 
-                    {/* Main Image */}
-                    <div
-                        className="aspect-video relative overflow-hidden rounded-lg cursor-pointer"
-                        onClick={() => handleImageClick(0)} >
-                        <Image
-                            src={project.mainImage}
-                            alt={project.name}
-                            fill
-                            className="object-cover"
-                        />
-                    </div>
-
-                    {/* Gallery */}
-                    {project.images && project.images.length > 0 && (
-                        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                            {project.images?.map((image, index) => (
-                                <div
-                                    key={image.id}
-                                    className="aspect-video relative overflow-hidden rounded-lg cursor-pointer"
-                                    onClick={() => handleImageClick(index + 1)} >
-                                    <Image
-                                        src={image.url}
-                                        alt={image.alt}
-                                        fill
-                                        className="object-cover"
-                                    />
-                                </div>
-                            ))}
-                        </div>
-                    )}
-
-                    {/* Project Links */}
-                    <div className="flex gap-4">
-                        {project.githubUrl && (
-                            <Button asChild>
-                                <Link href={project.githubUrl} target="_blank" rel="noopener noreferrer">
-                                    View Code
-                                </Link>
-                            </Button>
-                        )}
+            <header className="mt-10 max-w-3xl">
+                {year && <p className="hand text-xl text-signal">{year}</p>}
+                <h1 className="ltr:text-left rtl:text-right display mt-2 text-5xl leading-tight md:text-6xl" dir="auto">
+                    <Underlined seed={`project-${project.id}`} animate>
+                        {project.name}
+                    </Underlined>
+                </h1>
+                <p className="ltr:text-left rtl:text-right mt-8 text-xl leading-relaxed text-ink-muted" dir="auto">
+                    {project.longDescription || project.description}
+                </p>
+                {(project.liveUrl || project.githubUrl) && (
+                    <div className="mt-8 flex flex-wrap gap-4">
                         {project.liveUrl && (
-                            <Button asChild>
-                                <Link href={project.liveUrl} target="_blank" rel="noopener noreferrer">
-                                    Live Demo
-                                </Link>
-                            </Button>
+                            <a href={project.liveUrl} target="_blank" rel="noopener noreferrer" className="btn-ink">
+                                Visit the site
+                            </a>
+                        )}
+                        {project.githubUrl && (
+                            <a href={project.githubUrl} target="_blank" rel="noopener noreferrer" className="btn-paper">
+                                Read the code
+                            </a>
                         )}
                     </div>
+                )}
+            </header>
 
-                    {/* Highlights */}
-                    {project.highlights && project.highlights.length > 0 && (
-                        <div>
-                            <h2 className="text-2xl font-bold mb-4 text-gray-50">Highlights</h2>
-                            <ul className="list-disc text-gray-300 list-inside space-y-2">
-                                {project.highlights.map((highlight, index) => (
-                                    <li key={index}>{highlight}</li>
-                                ))}
-                            </ul>
-                        </div>
-                    )}
-                </motion.div>
+            <ProjectGallery name={project.name} images={images} />
 
-                {/* Image Preview Dialog */}
-                <ImagePreviewDialog
-                    isOpen={selectedImageIndex !== null}
-                    onClose={() => setSelectedImageIndex(null)}
-                    imageUrl={selectedImageIndex !== null ? allImages[selectedImageIndex] : ''}
-                    altText={project?.name || 'Project image'}
-                    onNext={() => setSelectedImageIndex(prev =>
-                        prev !== null && prev < allImages.length - 1 ? prev + 1 : prev
-                    )}
-                    onPrevious={() => setSelectedImageIndex(prev =>
-                        prev !== null && prev > 0 ? prev - 1 : prev
-                    )}
-                    hasNext={selectedImageIndex !== null && selectedImageIndex < allImages.length - 1}
-                    hasPrevious={selectedImageIndex !== null && selectedImageIndex > 0}
-                />
+            <div className="mt-16 grid gap-12 md:grid-cols-[1.6fr_1fr]">
+                {project.highlights.length > 0 && (
+                    <section>
+                        <h2 className="display text-3xl">What went into it</h2>
+                        <ul className="mt-6 space-y-3 ps-5">
+                            {project.highlights.map((h) => (
+                                <li key={h} className="ltr:text-left rtl:text-right list-[circle] text-lg leading-relaxed marker:text-signal" dir="auto">
+                                    {h}
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
+                {project.skills.length > 0 && (
+                    <section>
+                        <h2 className="hand text-2xl text-ink-muted">Built with</h2>
+                        <ul className="mt-4 flex flex-wrap gap-2">
+                            {project.skills.map((s) => (
+                                <li key={s} className="tag">
+                                    {s}
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
             </div>
-        </>
-    )
+        </article>
+    );
 }

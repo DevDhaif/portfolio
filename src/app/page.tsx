@@ -1,37 +1,20 @@
-import { Bricolage_Grotesque, Tajawal } from 'next/font/google';
 import type { Metadata } from 'next';
-import { PickerView } from '@/components/picker/picker-view';
+import { loadExperimentData } from '@/lib/experiments-data';
+import { Home } from '@/components/site/home';
 
-const display = Bricolage_Grotesque({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  variable: '--pick-display',
-  display: 'swap',
-});
-
-const arabic = Tajawal({
-  subsets: ['arabic'],
-  weight: ['400', '500', '700'],
-  variable: '--pick-ar',
-  display: 'swap',
-});
+export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: 'Dhaifallah Alfarawi | Choose your view',
+  title: 'Dhaifallah Alfarawi | Software Engineer',
   description:
-    'One portfolio, two personas — a professional developer theme and a personal notebook theme. Same work, same data, a different room to see it in.',
-  alternates: { canonical: 'https://devdhaif.vercel.app' },
+    'Dhaifallah Alfarawi (ضيف الله الفروي), software engineer. I gather requirements, plan the work, and build web systems with Laravel and React, in Arabic and English. I enjoy fintech and real estate.',
+  alternates: {
+    canonical: 'https://devdhaif.vercel.app',
+    languages: { en: 'https://devdhaif.vercel.app', ar: 'https://devdhaif.vercel.app/ar' },
+  },
 };
 
-export default function LandingPicker() {
-  return (
-    <div
-      className={`${display.variable} ${arabic.variable}`}
-      style={{
-        fontFamily: 'var(--pick-display), var(--pick-ar), system-ui, sans-serif',
-      }}
-    >
-      <PickerView />
-    </div>
-  );
+export default async function HomePage() {
+  const data = await loadExperimentData({ projectsLimit: 12, postsLimit: 3 });
+  return <Home lang="en" data={data} />;
 }

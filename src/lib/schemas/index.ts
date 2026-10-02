@@ -27,7 +27,7 @@ export const PERSON_SCHEMA = {
     "givenName": "Dhaifallah",
     "familyName": "Alfarawi",
     "jobTitle": "Front End Developer",
-    "description": "Front End Developer specializing in React, Next.js, TypeScript, and Laravel. Based in Riyadh, Saudi Arabia.",
+    "description": "Software engineer. Gathers requirements, plans the work, and builds web systems with Laravel, React, and Next.js.",
     "url": "https://devdhaif.vercel.app/",
     "image": "https://devdhaif.vercel.app/og-image.png",
     "address": {

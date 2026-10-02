@@ -1,33 +1,53 @@
-import { Inter, JetBrains_Mono, Bricolage_Grotesque } from 'next/font/google';
+import {
+  Atkinson_Hyperlegible,
+  Shantell_Sans,
+  JetBrains_Mono,
+  IBM_Plex_Sans_Arabic,
+  Marhey,
+} from 'next/font/google';
 import './globals.css';
 import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import { cn } from '@/lib/utils';
-import { ScrollToTop } from '@/components/ui/scroll-to-top';
 import { Toaster } from '@/components/ui/toaster';
 import { ConditionalLayout } from '@/components/ConditionalLayout';
-import { ThemeSwitcherPill } from '@/components/ThemeSwitcherPill';
-import { SmoothScroll } from '@/components/ui/smooth-scroll';
 import { WEBSITE_SCHEMA, PERSON_SCHEMA } from '@/lib/schemas';
 import { AnalyticsProvider } from '@/components/providers/AnalyticsProvider';
 
-const inter = Inter({
+const body = Atkinson_Hyperlegible({
   subsets: ['latin'],
-  variable: '--font-geist-sans',
+  weight: ['400', '700'],
+  variable: '--font-body',
   display: 'swap',
 });
 
-const display = Bricolage_Grotesque({
+const display = Shantell_Sans({
   subsets: ['latin'],
   variable: '--font-display',
   display: 'swap',
-  weight: ['600', '700', '800'],
+  axes: ['INFM'],
 });
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin'],
   variable: '--font-jetbrains-mono',
   display: 'swap',
+  preload: false,
+});
+
+const arabic = IBM_Plex_Sans_Arabic({
+  subsets: ['arabic'],
+  weight: ['400', '700'],
+  variable: '--font-ar',
+  display: 'swap',
+  preload: false,
+});
+
+const arabicHand = Marhey({
+  subsets: ['arabic'],
+  variable: '--font-ar-hand',
+  display: 'swap',
+  preload: false,
 });
 
 export function generateMetadata() {
@@ -38,7 +58,7 @@ export function generateMetadata() {
       template: '%s | Dhaifallah Alfarawi',
     },
     description:
-      'Dhaifallah Alfarawi — ضيف الله أحمد الفروي — Front End Developer specializing in React, Next.js, TypeScript, and Laravel. Building modern, responsive web applications with exceptional UI/UX. Available for freelance projects.',
+      'Dhaifallah Alfarawi (ضيف الله أحمد الفروي), Front End Developer specializing in React, Next.js, TypeScript, and Laravel. Building modern, responsive web applications with exceptional UI/UX. Available for freelance projects.',
     authors: [
       { name: 'Dhaifallah Alfarawi', url: 'https://devdhaif.vercel.app' },
     ],
@@ -111,27 +131,20 @@ export default function RootLayout({
     <html
       lang="en"
       className={cn(
-        'dark',
-        inter.variable,
+        body.variable,
         display.variable,
-        jetbrainsMono.variable
+        jetbrainsMono.variable,
+        arabic.variable,
+        arabicHand.variable
       )}
       suppressHydrationWarning
     >
       <body className="min-h-screen bg-paper font-sans text-ink antialiased [overflow-x:clip]">
-        <SmoothScroll>
-          <ConditionalLayout>{children}</ConditionalLayout>
-
-          {/* Persistent picker entry — hidden on the landing picker (/) */}
-          <ThemeSwitcherPill />
-
-          {/* UI Components */}
-          <ScrollToTop />
-          <Toaster />
-          <AnalyticsProvider />
-          <Analytics />
-          <SpeedInsights />
-        </SmoothScroll>
+        <ConditionalLayout>{children}</ConditionalLayout>
+        <Toaster />
+        <AnalyticsProvider />
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );

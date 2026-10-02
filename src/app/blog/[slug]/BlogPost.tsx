@@ -5,17 +5,8 @@ import Link from 'next/link';
 import { createClient } from '@/utils/supabase/client';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
-import {
-    ArrowLeft,
-    ArrowRight,
-    ArrowUpRight,
-    Calendar,
-    Clock,
-    Eye,
-    Hash,
-    Heart,
-    Languages,
-} from 'lucide-react';
+import { Heart } from 'lucide-react';
+import { SketchFrame } from '@/components/sketch/sketch';
 import { ContentRenderer } from '@/components/blog/ContentReader';
 import { incrementViews, toggleLike } from '@/app/admin/blog/actions';
 import { hasLikedPost, hasViewedPost, markPostAsViewed } from '@/utils/cookies';
@@ -162,246 +153,102 @@ export default function BlogPost({
         { year: 'numeric', month: 'long', day: 'numeric' }
     );
 
-    return (
-        <article
-            className="relative py-20 md:py-28"
-            dir={language === 'ar' ? 'rtl' : 'ltr'}
-        >
-            <div aria-hidden className="pointer-events-none absolute inset-0 bg-dot-grid opacity-30" />
-            <div aria-hidden className="pointer-events-none absolute inset-0 bg-scanline" />
-            <div aria-hidden className="pointer-events-none absolute -top-24 left-1/2 h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-signal/[0.06] blur-3xl" />
+    const isAr = language === 'ar';
 
+    return (
+        <article className="page-narrow py-12 md:py-16" dir={isAr ? 'rtl' : 'ltr'} lang={language}>
             <BlogPostJsonLd post={post} />
 
-            <div className="container-dev relative max-w-4xl">
-                {/* Top utility strip */}
-                <div className="flex items-center justify-between gap-4">
-                    <Link
-                        href="/blog"
-                        className="group inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-ink-muted transition-colors hover:text-signal"
-                    >
-                        {language === 'ar' ? (
-                            <>
-                                <span>{'العودة إلى المدونة'}</span>
-                                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
-                            </>
-                        ) : (
-                            <>
-                                <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-1" />
-                                <span>cd ../blog</span>
-                            </>
-                        )}
-                    </Link>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+                <Link href="/blog" className="ink-link font-bold">
+                    {isAr ? 'كل المقالات' : 'All posts'}
+                </Link>
 
-                    {hasArabic && (
-                        <div
-                            role="group"
-                            aria-label="Language"
-                            className="inline-flex items-center gap-1 rounded-md border border-rule bg-paper-raised p-1"
-                        >
-                            <Languages className="ml-1 h-3.5 w-3.5 text-ink-faint" />
+                {hasArabic && (
+                    <div role="group" aria-label={isAr ? 'اللغة' : 'Language'} className="flex items-center gap-1">
+                        {(['en', 'ar'] as const).map((l) => (
                             <button
-                                onClick={() => switchLanguage('en')}
+                                key={l}
+                                type="button"
+                                onClick={() => switchLanguage(l)}
+                                aria-pressed={language === l}
                                 className={cn(
-                                    'rounded px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.18em] transition-colors',
-                                    language === 'en'
-                                        ? 'bg-signal text-ink-inverse'
-                                        : 'text-ink-muted hover:text-ink'
+                                    'rounded-full px-3 py-0.5 font-bold transition-colors',
+                                    language === l ? 'bg-accent text-ink' : 'text-ink-muted hover:text-ink'
                                 )}
                             >
-                                en
+                                {l === 'en' ? 'English' : 'العربية'}
                             </button>
-                            <button
-                                onClick={() => switchLanguage('ar')}
-                                className={cn(
-                                    'rounded px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.18em] transition-colors',
-                                    language === 'ar'
-                                        ? 'bg-signal text-ink-inverse'
-                                        : 'text-ink-muted hover:text-ink'
-                                )}
-                            >
-                                ar
-                            </button>
-                        </div>
-                    )}
-                </div>
-
-                {/* Header */}
-                <header className="mt-10 space-y-6">
-                    <div className="flex items-baseline gap-3">
-                        <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-ink-muted">
-                            {`// post / ${post.slug}`}
-                        </span>
-                        <span className="h-px flex-1 bg-rule" />
+                        ))}
                     </div>
+                )}
+            </div>
 
-                    <h1 className="stencil text-balance text-4xl leading-[0.95] text-ink sm:text-5xl md:text-6xl">
-                        {currentTitle}
-                    </h1>
-
-                    {currentDescription && (
-                        <p className="max-w-3xl text-pretty text-base leading-relaxed text-ink-muted md:text-lg">
-                            {currentDescription}
-                        </p>
-                    )}
-
-                    {/* Meta strip */}
-                    <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-rule bg-rule sm:grid-cols-4">
-                        <MetaCell
-                            label="published"
-                            value={formattedDate}
-                            icon={<Calendar className="h-3 w-3" />}
-                        />
-                        <MetaCell
-                            label="read"
-                            value={`${readingTime} ${language === 'ar' ? 'دقيقة' : 'min'}`}
-                            icon={<Clock className="h-3 w-3" />}
-                        />
-                        <MetaCell
-                            label="views"
-                            value={String(post.views_count ?? 0)}
-                            icon={<Eye className="h-3 w-3" />}
-                        />
-                        <MetaCell
-                            label="likes"
-                            value={String(post.likes_count ?? 0)}
-                            icon={<Heart className={cn('h-3 w-3', hasLiked && 'fill-signal text-signal')} />}
-                            highlight={hasLiked}
-                        />
-                    </div>
-
-                    {/* Tags */}
-                    {post.tags && post.tags.length > 0 && (
-                        <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-faint">
-                                tags:
-                            </span>
-                            {post.tags.map((tag) => (
+            <header className="mt-12">
+                <p className="text-ink-muted">
+                    <time dateTime={post.created_at}>{formattedDate}</time>
+                    <span className="mx-2 text-ink-faint">·</span>
+                    {readingTime} {isAr ? 'دقائق قراءة' : 'min read'}
+                </p>
+                <h1 className="display mt-3 text-balance text-4xl leading-tight md:text-5xl">{currentTitle}</h1>
+                {currentDescription && (
+                    <p className="mt-5 text-pretty text-xl leading-relaxed text-ink-muted">{currentDescription}</p>
+                )}
+                {post.tags && post.tags.length > 0 && (
+                    <ul className="mt-6 flex flex-wrap gap-2">
+                        {post.tags.map((tag) => (
+                            <li key={tag}>
                                 <Link
-                                    key={tag}
                                     href={`/blog?tag=${encodeURIComponent(tag)}`}
-                                    className="inline-flex items-center gap-1 rounded-md border border-rule bg-paper-raised px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-ink-muted transition-colors hover:border-signal/40 hover:text-signal"
+                                    className="tag transition-colors hover:border-ink hover:text-ink"
                                 >
-                                    <Hash className="h-3 w-3" />
                                     {tag}
                                 </Link>
-                            ))}
-                        </div>
-                    )}
-                </header>
-
-                {/* Cover image — code-window frame */}
-                {coverImageUrl && (
-                    <figure className="mt-10 overflow-hidden rounded-lg border border-rule bg-paper-raised shadow-card">
-                        <div className="flex items-center gap-2 border-b border-rule bg-paper-sunken px-3.5 py-2.5">
-                            <span className="dot-light bg-rule-strong" />
-                            <span className="dot-light bg-rule-strong" />
-                            <span className="dot-light bg-rule-strong" />
-                            <span className="ml-2 font-mono text-xs text-ink-muted">
-                                cover.{guessImageExtension(coverImageUrl)}
-                            </span>
-                            <span className="ml-auto font-mono text-[10px] uppercase tracking-[0.18em] text-ink-faint">
-                                preview
-                            </span>
-                        </div>
-                        <div className="relative aspect-video bg-paper-sunken">
-                            <Image
-                                src={coverImageUrl}
-                                alt={currentTitle || post.title || 'Blog post cover image'}
-                                fill
-                                priority
-                                sizes="(max-width: 768px) 100vw, 1024px"
-                                className="object-cover"
-                            />
-                        </div>
-                    </figure>
+                            </li>
+                        ))}
+                    </ul>
                 )}
+            </header>
 
-                {/* Content panel */}
-                <section className="mt-10 overflow-hidden rounded-lg border border-rule bg-paper-raised shadow-card">
-                    <div className="flex items-center gap-2 border-b border-rule bg-paper-sunken px-3.5 py-2.5">
-                        <span className="dot-light bg-rule-strong" />
-                        <span className="dot-light bg-rule-strong" />
-                        <span className="dot-light bg-rule-strong" />
-                        <span className="ml-2 font-mono text-xs text-ink-muted">
-                            article.md
-                        </span>
-                        <span className="ml-auto font-mono text-[10px] uppercase tracking-[0.18em] text-ink-faint">
-                            read-only
-                        </span>
+            {coverImageUrl && (
+                <figure className="relative mt-10 bg-paper-raised p-2">
+                    <SketchFrame seed={`cover-${post.slug}`} />
+                    <div className="relative aspect-video overflow-hidden bg-paper-sunken">
+                        <Image
+                            src={coverImageUrl}
+                            alt=""
+                            fill
+                            priority
+                            sizes="(max-width: 768px) 100vw, 720px"
+                            className="object-cover"
+                        />
                     </div>
-                    <div className="px-5 py-8 md:px-10 md:py-12">
-                        <ContentRenderer content={formattedContent} />
-                    </div>
-                </section>
+                </figure>
+            )}
 
-                {/* Footer / actions */}
-                <div className="mt-12 grid gap-3 sm:grid-cols-[auto_1fr_auto] sm:items-center">
-                    <button
-                        onClick={handleLike}
-                        disabled={isLiking || hasLiked}
-                        aria-pressed={hasLiked}
-                        className={cn(
-                            'inline-flex items-center justify-center gap-2 rounded-md border px-4 py-2.5 font-mono text-[11px] uppercase tracking-[0.18em] transition-all',
-                            hasLiked
-                                ? 'border-signal/50 bg-signal/10 text-signal'
-                                : 'border-rule bg-paper-raised text-ink hover:border-signal hover:text-signal',
-                            isLiking && 'cursor-not-allowed opacity-50'
-                        )}
-                    >
-                        <Heart className={cn('h-3.5 w-3.5', hasLiked && 'fill-current')} />
-                        {hasLiked
-                            ? language === 'ar' ? 'تم الإعجاب' : 'liked'
-                            : language === 'ar' ? 'إعجاب' : 'like post'}
-                        <span className="text-ink-faint">
-                            ({post.likes_count ?? 0})
-                        </span>
-                    </button>
-
-                    <span className="hidden h-px bg-rule sm:block" />
-
-                    <Link href="/blog" className="btn-ghost justify-self-end">
-                        {language === 'ar' ? 'مقالات أخرى' : 'more articles'}
-                        <ArrowUpRight className="h-3 w-3" />
-                    </Link>
-                </div>
-
-                <div className="mt-8 flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.2em] text-ink-faint">
-                    <span>{`// end of post`}</span>
-                    <span className="h-px flex-1 bg-rule" />
-                    <span>{`exit 0`}</span>
-                </div>
+            <div className="mt-12">
+                <ContentRenderer content={formattedContent} />
             </div>
-        </article>
-    );
-}
 
-function MetaCell({
-    label,
-    value,
-    icon,
-    highlight,
-}: {
-    label: string;
-    value: string;
-    icon: React.ReactNode;
-    highlight?: boolean;
-}) {
-    return (
-        <div className="bg-paper-raised px-4 py-3">
-            <p className="font-mono text-[9px] uppercase tracking-[0.22em] text-ink-faint">
-                {`// ${label}`}
-            </p>
-            <p
-                className={cn(
-                    'mt-1 inline-flex items-center gap-1.5 font-mono text-xs text-ink',
-                    highlight && 'text-signal'
-                )}
-            >
-                {icon}
-                <span className="truncate">{value}</span>
-            </p>
-        </div>
+            <footer className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-rule pt-8">
+                <button
+                    type="button"
+                    onClick={handleLike}
+                    disabled={isLiking || hasLiked}
+                    aria-pressed={hasLiked}
+                    className={cn(hasLiked ? 'btn-ink' : 'btn-paper', 'disabled:opacity-100')}
+                >
+                    <Heart className={cn('h-4 w-4', hasLiked && 'fill-current')} aria-hidden />
+                    {hasLiked
+                        ? isAr ? 'شكرًا!' : 'Thanks!'
+                        : isAr ? 'أعجبني' : 'I liked this'}
+                    <span className="font-normal opacity-70">{post.likes_count ?? 0}</span>
+                </button>
+                <Link href="/blog" className="ink-link font-bold">
+                    {isAr ? 'اقرأ مقالًا آخر' : 'Read another post'}
+                </Link>
+            </footer>
+        </article>
     );
 }
 
@@ -420,69 +267,25 @@ function calculateReadingTime(content: any): number {
     return Math.max(1, Math.ceil(wordCount / 200));
 }
 
-function guessImageExtension(url: string): string {
-    const m = url.split('?')[0].match(/\.([a-z0-9]+)$/i);
-    return (m?.[1] || 'png').toLowerCase();
-}
-
 function PostLoading() {
     return (
-        <div className="relative flex min-h-[60vh] items-center justify-center py-24">
-            <div className="overflow-hidden rounded-lg border border-rule bg-paper-raised">
-                <div className="flex items-center gap-2 border-b border-rule bg-paper-sunken px-3.5 py-2.5">
-                    <span className="dot-light bg-rule-strong" />
-                    <span className="dot-light bg-rule-strong" />
-                    <span className="dot-light bg-rule-strong" />
-                    <span className="ml-2 font-mono text-xs text-ink-muted">
-                        loading
-                    </span>
-                </div>
-                <div className="space-y-2 p-6 font-mono text-sm">
-                    <div className="flex gap-3">
-                        <span className="select-none text-ink-faint">{`>`}</span>
-                        <span className="text-ink">fetching post...</span>
-                        <span className="ml-1 inline-block h-4 w-2 animate-blink bg-signal align-middle" />
-                    </div>
-                </div>
-            </div>
+        <div className="page-narrow py-16" aria-busy="true">
+            <div className="h-4 w-40 animate-pulse rounded bg-rule" />
+            <div className="mt-6 h-10 w-full animate-pulse rounded bg-rule" />
+            <div className="mt-3 h-10 w-2/3 animate-pulse rounded bg-rule" />
+            <div className="mt-10 aspect-video w-full animate-pulse rounded bg-rule" />
         </div>
     );
 }
 
 function PostNotFound() {
     return (
-        <div className="relative flex min-h-[60vh] items-center justify-center py-24">
-            <div className="overflow-hidden rounded-lg border border-rule bg-paper-raised frame-brackets">
-                <div className="flex items-center gap-2 border-b border-rule bg-paper-sunken px-3.5 py-2.5">
-                    <span className="dot-light bg-danger/80" />
-                    <span className="dot-light bg-rule-strong" />
-                    <span className="dot-light bg-rule-strong" />
-                    <span className="ml-2 font-mono text-xs text-ink-muted">
-                        post/404
-                    </span>
-                    <span className="ml-auto font-mono text-[10px] uppercase tracking-[0.18em] text-danger">
-                        404
-                    </span>
-                </div>
-                <div className="space-y-3 p-6 font-mono text-sm">
-                    <div className="flex gap-3">
-                        <span className="select-none text-ink-faint">{`>`}</span>
-                        <span className="text-danger">post not found</span>
-                    </div>
-                    <div className="flex gap-3">
-                        <span className="select-none text-ink-faint">{`>`}</span>
-                        <span className="text-ink-muted">
-                            this article doesn&apos;t exist or was unpublished
-                        </span>
-                    </div>
-                    <div className="pt-2">
-                        <Link href="/blog" className="btn-ghost">
-                            <ArrowLeft className="h-3 w-3" />
-                            back to blog
-                        </Link>
-                    </div>
-                </div>
-            </div>
+        <div className="page-narrow py-24">
+            <h1 className="display text-4xl">This post is not here.</h1>
+            <p className="mt-4 text-lg text-ink-muted">It might have been moved or unpublished.</p>
+            <Link href="/blog" className="ink-link mt-8 inline-block font-bold">
+                See all posts
+            </Link>
         </div>
     );
 }

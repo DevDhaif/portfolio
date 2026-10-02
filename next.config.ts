@@ -11,6 +11,14 @@ const nextConfig: NextConfig = {
             },
         ],
     },
+    async redirects() {
+        return [
+            { source: '/pro', destination: '/', permanent: true },
+            { source: '/pro/ar', destination: '/ar', permanent: true },
+            { source: '/note', destination: '/', permanent: true },
+            { source: '/note/ar', destination: '/ar', permanent: true },
+        ];
+    },
     async rewrites() {
         return [
             {
