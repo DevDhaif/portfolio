@@ -22,11 +22,12 @@ function transformImageSources(node: any): any {
   if (node.type === 'image' && node.attrs?.src) {
     const src = node.attrs.src;
 
-    // Only transform if it's not already a full URL (http/https) or blob URL
+    // Only transform if it's not already a full URL (http/https), blob URL, or data URI
     if (
       !src.startsWith('http://') &&
       !src.startsWith('https://') &&
-      !src.startsWith('blob:')
+      !src.startsWith('blob:') &&
+      !src.startsWith('data:')
     ) {
       const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
       return {
