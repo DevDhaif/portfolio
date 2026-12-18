@@ -56,6 +56,7 @@ export async function createPost(formData: FormData) {
     }
 
     revalidatePath('/blog');
+    revalidatePath('/server-sitemap.xml');
     revalidateTag(POSTS_CACHE_TAG);
     // Instead of redirect, return success
     return { success: true };
@@ -107,6 +108,7 @@ export async function updatePost(postId: string, formData: FormData) {
     }
 
     revalidatePath('/blog');
+    revalidatePath('/server-sitemap.xml');
     revalidateTag(POSTS_CACHE_TAG);
     revalidatePath('/admin/blog');
     return { success: true };
@@ -219,6 +221,7 @@ export async function refreshBlogAfterDelete() {
 
   revalidatePath('/admin/blog');
   revalidatePath('/blog');
+  revalidatePath('/server-sitemap.xml');
   revalidateTag(POSTS_CACHE_TAG);
 }
 
