@@ -44,7 +44,7 @@ export default async function AdminLayout({
     <SessionProvider>
       <ProtectedRoute>
         <Suspense fallback={<LoadingState />}>
-          <div className="min-h-screen flex bg-gray-50 isolate relative z-[100]">
+          <div className="min-h-screen flex bg-gray-50">
             {/* Sidebar */}
             <div className="w-64 bg-white border-r border-gray-200 text-gray-900 flex flex-col shadow-sm">
               <div className="p-6 border-b border-gray-200">
