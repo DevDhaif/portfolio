@@ -22,6 +22,7 @@ export interface Post {
     cover_image: string
     tags: string[]
     created_at: string
+    updated_at?: string
     slug: string
     views_count: number
     likes_count: number

@@ -51,6 +51,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     return {
         title: project.name,
         description: project.description,
+        alternates: { canonical: `/projects/${project.id}` },
         openGraph: project.mainImage ? { images: [project.mainImage] } : undefined,
     };
 }

@@ -1,6 +1,6 @@
 // src/components/JsonLd/schemas.tsx
 import { JsonLd } from './JsonLd';
-import { Project, Post } from '@/types';
+import { Project } from '@/types';
 import { WEBSITE_SCHEMA, PERSON_SCHEMA } from '@/lib/schemas';
 
 // Website schema
@@ -9,19 +9,37 @@ export function WebsiteJsonLd() {
 }
 
 // Blog post schema
-export function BlogPostJsonLd({ post }: { post: Post }) {
+interface BlogPostJsonLdProps {
+    title: string;
+    description: string;
+    url: string;
+    image: string | null;
+    lang: 'en' | 'ar';
+    tags: string[];
+    publishedAt: string;
+    modifiedAt: string;
+}
+
+export function BlogPostJsonLd({ title, description, url, image, lang, tags, publishedAt, modifiedAt }: BlogPostJsonLdProps) {
+    const author = {
+        "@type": "Person",
+        "name": "Dhaifallah Alfarawi",
+        "url": "https://devdhaif.vercel.app"
+    };
     const schema = {
         "@context": "https://schema.org",
         "@type": "BlogPosting",
-        "headline": post.title,
-        "description": post.description,
-        "author": {
-            "@type": "Person",
-            "name": "Dhaifallah Alfarawi"
-        },
-        "datePublished": post.created_at,
-        "image": post.cover_image,
-        "keywords": post.tags.join(", ")
+        "headline": title,
+        "description": description,
+        "url": url,
+        "mainEntityOfPage": { "@type": "WebPage", "@id": url },
+        "inLanguage": lang,
+        "author": author,
+        "publisher": author,
+        "datePublished": publishedAt,
+        "dateModified": modifiedAt,
+        ...(image && { "image": image }),
+        ...(tags.length > 0 && { "keywords": tags.join(", ") })
     };
 
     return <JsonLd schema={schema} />;

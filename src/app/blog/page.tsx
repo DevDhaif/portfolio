@@ -1,9 +1,22 @@
-import { createClient } from '@/utils/supabase/server';
+import type { Metadata } from 'next';
+import { createPublicClient } from '@/utils/supabase/public';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Suspense } from 'react';
 import { BlogPageProps, Post } from '@/types';
 import { Underlined } from '@/components/sketch/sketch';
+
+export async function generateMetadata({ searchParams }: BlogPageProps): Promise<Metadata> {
+    const { search } = await searchParams;
+    return {
+        title: 'Blog: Field notes on web engineering',
+        description:
+            'Articles, deep-dives, and practical notes on React, Next.js, TypeScript, and modern frontend architecture.',
+        // Tag filters are views of the same list; search results are thin pages.
+        alternates: { canonical: '/blog' },
+        ...(search && { robots: { index: false, follow: true } }),
+    };
+}
 
 export default async function BlogPage({ searchParams }: BlogPageProps) {
     const resolvedParams = await searchParams;
@@ -52,7 +65,7 @@ function parseTags(tags: unknown): string[] {
 }
 
 async function PostsList({ tag, search }: { tag: string; search: string }) {
-    const supabase = await createClient();
+    const supabase = createPublicClient();
     const safeSearch = toSafeSearch(search);
 
     let query = supabase

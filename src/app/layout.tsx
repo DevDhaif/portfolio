@@ -11,7 +11,7 @@ import { SpeedInsights } from '@vercel/speed-insights/next';
 import { cn } from '@/lib/utils';
 import { Toaster } from '@/components/ui/toaster';
 import { ConditionalLayout } from '@/components/ConditionalLayout';
-import { WEBSITE_SCHEMA, PERSON_SCHEMA } from '@/lib/schemas';
+import { RootSchema } from '@/components/JsonLd/schemas';
 import { AnalyticsProvider } from '@/components/providers/AnalyticsProvider';
 
 const body = Atkinson_Hyperlegible({
@@ -107,17 +107,8 @@ export function generateMetadata() {
         'max-snippet': -1,
       },
     },
-    alternates: {
-      canonical: 'https://devdhaif.vercel.app',
-    },
     verification: {
       google: 'c9f852b7a2b6e0f6',
-    },
-    other: {
-      'structured-data': [
-        JSON.stringify(WEBSITE_SCHEMA),
-        JSON.stringify(PERSON_SCHEMA),
-      ],
     },
   };
 }
@@ -140,6 +131,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-screen bg-paper font-sans text-ink antialiased [overflow-x:clip]">
+        <RootSchema />
         <ConditionalLayout>{children}</ConditionalLayout>
         <Toaster />
         <AnalyticsProvider />

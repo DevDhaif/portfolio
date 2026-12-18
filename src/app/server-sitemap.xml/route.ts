@@ -1,62 +1,56 @@
-// app/server-sitemap.xml/route.ts
-import { createClient } from '@/utils/supabase/server';
 import { getServerSideSitemap } from 'next-sitemap';
 import type { ISitemapField } from 'next-sitemap';
+import { createPublicClient } from '@/utils/supabase/public';
+import { SITE_URL, postUrl } from '@/lib/blog/post';
+
+export const revalidate = 3600;
 
 export async function GET() {
-  const supabase = await createClient();
+    const supabase = createPublicClient();
 
-  // Fetch all published blog posts
-  const { data: posts } = await supabase
-    .from('posts')
-    .select('slug, updated_at, created_at')
-    .eq('published', true)
-    .order('created_at', { ascending: false });
+    const [posts, arabicPosts, projects] = await Promise.all([
+        supabase
+            .from('posts')
+            .select('slug, updated_at, created_at')
+            .eq('published', true)
+            .order('created_at', { ascending: false }),
+        supabase
+            .from('posts')
+            .select('slug')
+            .eq('published', true)
+            .not('title_ar', 'is', null)
+            .not('content_ar', 'is', null),
+        supabase
+            .from('projects')
+            .select('id, updated_at, created_at')
+            .order('created_at', { ascending: false }),
+    ]);
 
-  // Fetch all projects
-  const { data: projects } = await supabase
-    .from('projects')
-    .select('id, updated_at, created_at')
-    .order('created_at', { ascending: false });
+    // Fail loudly so a cached empty sitemap never replaces a good one.
+    const error = posts.error ?? arabicPosts.error ?? projects.error;
+    if (error) throw new Error(`Sitemap query failed: ${error.message}`);
 
-  // Blog post URLs
-  const blogFields: ISitemapField[] =
-    posts?.map((post) => ({
-      loc: `https://devdhaif.vercel.app/blog/${post.slug}`,
-      lastmod: post.updated_at || post.created_at || new Date().toISOString(),
-      changefreq: 'weekly' as const,
-      priority: 0.8,
-    })) || [];
+    const hasArabic = new Set((arabicPosts.data ?? []).map((p) => p.slug));
 
-  // Project URLs
-  const projectFields: ISitemapField[] =
-    projects?.map((project) => ({
-      loc: `https://devdhaif.vercel.app/projects/${project.id}`,
-      lastmod:
-        project.updated_at || project.created_at || new Date().toISOString(),
-      changefreq: 'monthly' as const,
-      priority: 0.7,
-    })) || [];
+    const blogFields: ISitemapField[] = (posts.data ?? []).flatMap((post) => {
+        const lastmod = post.updated_at || post.created_at;
+        const en: ISitemapField = { loc: postUrl(post.slug, 'en'), lastmod, changefreq: 'weekly', priority: 0.8 };
+        if (!hasArabic.has(post.slug)) return [en];
+        return [en, { ...en, loc: postUrl(post.slug, 'ar') }];
+    });
 
-  // Static pages with proper priorities
-  const staticPages: ISitemapField[] = [
-    {
-      loc: 'https://devdhaif.vercel.app',
-      lastmod: new Date().toISOString(),
-      changefreq: 'daily',
-      priority: 1.0,
-    },
-    {
-      loc: 'https://devdhaif.vercel.app/blog',
-      lastmod: new Date().toISOString(),
-      changefreq: 'daily',
-      priority: 0.9,
-    },
-  ];
+    const projectFields: ISitemapField[] = (projects.data ?? []).map((project) => ({
+        loc: `${SITE_URL}/projects/${project.id}`,
+        lastmod: project.updated_at || project.created_at,
+        changefreq: 'monthly',
+        priority: 0.7,
+    }));
 
-  return getServerSideSitemap([
-    ...staticPages,
-    ...blogFields,
-    ...projectFields,
-  ]);
+    const staticPages: ISitemapField[] = [
+        { loc: SITE_URL, changefreq: 'weekly', priority: 1.0 },
+        { loc: `${SITE_URL}/ar`, changefreq: 'weekly', priority: 0.9 },
+        { loc: `${SITE_URL}/blog`, lastmod: posts.data?.[0]?.created_at, changefreq: 'weekly', priority: 0.9 },
+    ];
+
+    return getServerSideSitemap([...staticPages, ...blogFields, ...projectFields]);
 }

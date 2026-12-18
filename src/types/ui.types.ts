@@ -88,7 +88,7 @@ export interface ScrollAnimationConfig {
 }
 export interface DeletePostButtonProps {
     postId: string
-    onDelete: (id: string) => Promise<void>
+    onDelete: (id: string) => Promise<{ success: true } | { error: string }>
 }
 export interface DeleteProjectButtonProps {
     projectId: string

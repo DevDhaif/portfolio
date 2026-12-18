@@ -1,7 +1,8 @@
 'use server';
 
 import { createClient } from '@/utils/supabase/server';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
+import { POSTS_CACHE_TAG } from '@/lib/blog/post';
 import { cookies } from 'next/headers';
 
 const generateSlug = (title: string) => {
@@ -55,6 +56,7 @@ export async function createPost(formData: FormData) {
     }
 
     revalidatePath('/blog');
+    revalidateTag(POSTS_CACHE_TAG);
     // Instead of redirect, return success
     return { success: true };
   } catch (error) {
@@ -105,6 +107,7 @@ export async function updatePost(postId: string, formData: FormData) {
     }
 
     revalidatePath('/blog');
+    revalidateTag(POSTS_CACHE_TAG);
     revalidatePath('/admin/blog');
     return { success: true };
   } catch (error) {
@@ -113,9 +116,52 @@ export async function updatePost(postId: string, formData: FormData) {
   }
 }
 
+const BLOG_BUCKET_PREFIX = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/blog-content/`;
+
+/** Returns the bucket path for a file in blog-content, or null for anything else. */
+function blogStoragePath(src: unknown): string | null {
+  if (typeof src !== 'string' || !src) return null;
+  if (src.startsWith(BLOG_BUCKET_PREFIX)) {
+    try {
+      return decodeURIComponent(src.slice(BLOG_BUCKET_PREFIX.length).split('?')[0]);
+    } catch {
+      return null;
+    }
+  }
+  // Legacy rows store the bare path; skip external, data, and blob URLs.
+  return /^[a-z][a-z0-9+.-]*:/i.test(src) ? null : src;
+}
+
+function parseJson(raw: unknown): unknown {
+  if (typeof raw !== 'string') return raw;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+function collectImagePaths(node: unknown, paths: Set<string>): void {
+  if (!node || typeof node !== 'object') return;
+  const { type, attrs, content } = node as {
+    type?: string;
+    attrs?: { src?: unknown };
+    content?: unknown[];
+  };
+  if (type === 'image') {
+    const path = blogStoragePath(attrs?.src);
+    if (path) paths.add(path);
+  }
+  if (Array.isArray(content)) content.forEach((child) => collectImagePaths(child, paths));
+}
+
 export async function deletePost(postId: string) {
   try {
     const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return { error: 'You must be signed in to delete posts' };
 
     // Fetch the post
     const { data: post, error: fetchError } = await supabase
@@ -127,102 +173,55 @@ export async function deletePost(postId: string) {
     if (fetchError) throw fetchError;
 
     if (post) {
-      console.log('Found post:', post);
-      console.log('Raw content:', post.content);
-
-      // Delete cover image if exists
-      if (post.cover_image) {
-        console.log('Deleting cover image:', post.cover_image);
-        const { error: coverImageError } = await supabase.storage
-          .from('blog-content')
-          .remove([post.cover_image]);
-
-        if (coverImageError) {
-          console.error('Error deleting cover image:', coverImageError);
-        } else {
-          console.log('Successfully deleted cover image');
-        }
-      }
-
-      // Delete content images
-      try {
-        // Make sure content is parsed properly
-        const content =
-          typeof post.content === 'string'
-            ? JSON.parse(post.content)
-            : post.content;
-
-        console.log('Parsed content:', content);
-
-        const imagesToDelete: string[] = [];
-
-        // Modified findImages function
-        function findImages(node: any) {
-          console.log('Processing node:', node);
-
-          // Check if it's an image node
-          if (node.type === 'image') {
-            const src = node.attrs.src;
-            console.log('Found image src:', src);
-
-            // If it's a filename from our storage
-            if (typeof src === 'string' && !src.startsWith('http')) {
-              imagesToDelete.push(src);
-              console.log('Added to delete list:', src);
-            }
-          }
-
-          // Process child nodes
-          if (node.content && Array.isArray(node.content)) {
-            node.content.forEach(findImages);
-          }
-        }
-
-        // Start the recursive search
-        findImages(content);
-
-        console.log('Final list of images to delete:', imagesToDelete);
-
-        // Delete the images if we found any
-        if (imagesToDelete.length > 0) {
-          console.log('Attempting to delete images:', imagesToDelete);
-          const { data, error: deleteImagesError } = await supabase.storage
-            .from('blog-content')
-            .remove(imagesToDelete);
-
-          if (deleteImagesError) {
-            console.error('Error deleting content images:', deleteImagesError);
-          } else {
-            console.log('Successfully deleted images. Result:', data);
-          }
-        } else {
-          console.log('No content images to delete');
-        }
-      } catch (e) {
-        console.error('Error handling content images:', e);
-      }
-
-      // Delete the post
-      console.log('Deleting post from database');
-      const { error: deleteError } = await supabase
+      const { data: deleted, error: deleteError } = await supabase
         .from('posts')
         .delete()
-        .match({ id: postId });
+        .match({ id: postId })
+        .select('id');
 
       if (deleteError) {
         console.error('Error deleting post:', deleteError);
         throw deleteError;
       }
+      // Row-level security blocks a delete silently: no error, zero rows.
+      if (!deleted?.length) return { error: 'Post was not deleted (permission denied)' };
 
-      console.log('Post deleted successfully');
-      revalidatePath('/admin/blog');
-      revalidatePath('/blog');
+      // Files go after the row, so a failed delete never leaves broken images.
+      const paths = new Set<string>();
+      const cover = blogStoragePath(post.cover_image);
+      if (cover) paths.add(cover);
+      for (const raw of [post.content, post.content_en, post.content_ar]) {
+        collectImagePaths(parseJson(raw), paths);
+      }
+
+      if (paths.size > 0) {
+        const { error: removeError } = await supabase.storage
+          .from('blog-content')
+          .remove([...paths]);
+        if (removeError) console.error('Error deleting post images:', removeError);
+      }
     }
+    // No revalidation here: it would re-render the list and unmount the row
+    // while its dialog is still open. The client calls refreshBlogAfterDelete.
+    return { success: true as const };
   } catch (error) {
     console.error('Delete operation error:', error);
-    throw new Error('Failed to delete post');
+    return { error: 'Failed to delete post' };
   }
 }
+
+export async function refreshBlogAfterDelete() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return;
+
+  revalidatePath('/admin/blog');
+  revalidatePath('/blog');
+  revalidateTag(POSTS_CACHE_TAG);
+}
+
 export async function incrementViews(postId: string) {
   const cookieStore = await cookies();
   const viewedPosts = cookieStore.get('viewed_posts')?.value || '';
@@ -240,7 +239,6 @@ export async function incrementViews(postId: string) {
       maxAge: 60 * 60,
     });
 
-    revalidatePath('/blog/[slug]');
     return true;
   }
   return false;
@@ -279,7 +277,6 @@ export async function toggleLike(postId: string) {
         maxAge: 60 * 60 * 24 * 365,
       });
 
-      revalidatePath('/blog/[slug]');
       return { success: true, likes: post.likes_count };
     }
 
