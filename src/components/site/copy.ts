@@ -1,6 +1,6 @@
 export type Lang = 'en' | 'ar';
 
-export const CV_HREF = '/cv/Dhaifallah_Ahmed_Resume%20Feb%202026.docx-3.pdf';
+export const CV_HREF = '/cv/dhaifallah-al-farawi-cv-2026-12.pdf';
 
 export const homeHref = (lang: Lang) => (lang === 'ar' ? '/ar' : '/');
 
@@ -57,7 +57,19 @@ const en = {
     },
     jobs: [
         {
-            period: 'Nov 2024 – Now',
+            period: 'Jan 2026 – Now',
+            role: 'Front-end engineer',
+            company: 'Suhail Ventures',
+            line: 'Web platforms for AI, e-learning, and real estate.',
+            did: [
+                'Built an AI assistant platform with the Claude API and cut repeat request costs by over 50%.',
+                'Built a full-stack e-learning platform with online payments and live video sessions.',
+                'Automated staging deployments with GitHub Actions and Docker.',
+            ],
+            stack: ['React', 'Next.js', 'TypeScript', 'AdonisJS', 'PostgreSQL', 'Docker'],
+        },
+        {
+            period: 'Nov 2024 – Jan 2026',
             role: 'Front-end engineer',
             company: 'ADX',
             line: 'A digital signage platform: a campaign simulator, a playlist tool, and a dashboard for many companies.',
@@ -70,7 +82,7 @@ const en = {
             stack: ['React', 'Next.js', 'TypeScript', 'React Query', 'Zustand'],
         },
         {
-            period: '2018 – Now',
+            period: 'Jan 2020 – May 2024',
             role: 'Software engineer',
             company: 'Freelance',
             line: 'Full web systems for clients, from the first meeting to launch.',
@@ -163,7 +175,19 @@ const ar: typeof en = {
     },
     jobs: [
         {
-            period: 'نوفمبر ٢٠٢٤ – الآن',
+            period: 'يناير ٢٠٢٦ – الآن',
+            role: 'مطوّر واجهات',
+            company: 'Suhail Ventures',
+            line: 'منصات ويب للذكاء الاصطناعي، والتعليم الإلكتروني، والعقار.',
+            did: [
+                'بنيت منصة مساعد ذكي باستخدام Claude API، وخفّضت تكلفة الطلبات المتكررة أكثر من ٥٠٪.',
+                'بنيت منصة تعليم إلكتروني كاملة، مع الدفع الإلكتروني وجلسات الفيديو المباشرة.',
+                'أتمتت النشر على بيئة الاختبار باستخدام GitHub Actions و Docker.',
+            ],
+            stack: ['React', 'Next.js', 'TypeScript', 'AdonisJS', 'PostgreSQL', 'Docker'],
+        },
+        {
+            period: 'نوفمبر ٢٠٢٤ – يناير ٢٠٢٦',
             role: 'مطوّر واجهات',
             company: 'ADX',
             line: 'منصة لافتات رقمية: محاكي حملات، وأداة قوائم تشغيل، ولوحة تحكم لعدة شركات.',
@@ -176,7 +200,7 @@ const ar: typeof en = {
             stack: ['React', 'Next.js', 'TypeScript', 'React Query', 'Zustand'],
         },
         {
-            period: '٢٠١٨ – الآن',
+            period: 'يناير ٢٠٢٠ – مايو ٢٠٢٤',
             role: 'مهندس برمجيات',
             company: 'عمل حر',
             line: 'أنظمة ويب كاملة للعملاء، من أول اجتماع إلى الإطلاق.',
